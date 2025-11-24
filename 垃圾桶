@@ -1,0 +1,211 @@
+import time
+import random
+# 假設您在 Raspberry Pi 上使用 RPi.GPIO 控制 LED/繼電器，以及 pigpio 或 RPi.GPIO 控制伺服馬達
+# import RPi.GPIO as GPIO 
+# import pigpio # 伺服馬達控制庫
+
+# --- 1. 硬體介面配置 (僅為模擬，實際應用需依據硬體連線定義) ---
+
+# 假設的 GPIO Pin 定義
+PIN_LID_SERVO = 18    # 桶蓋伺服馬達的 PWM Pin
+PIN_STATUS_LED_G = 13 # 綠色狀態 LED (正常)
+PIN_STATUS_LED_Y = 19 # 黃色狀態 LED (警告)
+PIN_STATUS_LED_R = 26 # 紅色狀態 LED (異常/滿溢)
+PIN_BUZZER = 20       # 蜂鳴器 Pin (用於警告音)
+
+# 毫米波雷達的通訊介面 (假設為 UART/Serial 或 SPI)
+# SERIAL_PORT = '/dev/ttyS0' 
+
+# --- 2. 核心感測器數據處理函式 (實際需要替換為硬體驅動) ---
+
+def read_mmwave_data():
+    """
+    模擬讀取毫米波雷達輸出的數據。
+    實際應用中，需透過 UART 或 SPI 介面解析雷達模組的輸出協議。
+    
+    Returns:
+        tuple: (是否偵測到靠近/手勢, 是否偵測到異常活動)
+    """
+    # 實際程式碼：
+    # with serial.Serial(SERIAL_PORT, 115200) as ser:
+    #     raw_data = ser.readline()
+    #     ... 解析 raw_data，提取結果 ...
+    
+    # 模擬結果 (每隔一段時間隨機觸發一次靠近)
+    is_approaching = random.random() < 0.1  # 10% 機率模擬靠近或手勢
+    is_anomaly = random.random() < 0.01     # 1% 機率模擬雷達訊號異常
+    
+    return is_approaching, is_anomaly
+
+def read_capacity_sensor():
+    """
+    模擬讀取垃圾桶容量感測器的百分比。
+    實際應用中，可能是超聲波感測器 (測量距離 -> 換算容量) 或壓力感測器。
+    
+    Returns:
+        int: 垃圾填充度的百分比 (0-100)
+    """
+    # 實際程式碼：
+    # distance = ultrasonic_sensor.get_distance()
+    # capacity = max(0, min(100, (MAX_DISTANCE - distance) / (MAX_DISTANCE - MIN_DISTANCE) * 100))
+    
+    # 這裡我們使用一個模擬值，可以想像為連續的讀數變化
+    # 模擬垃圾量緩慢增加
+    current_capacity = random.randint(10, 95) 
+    
+    return current_capacity
+
+# --- 3. 執行器控制函式 (實際需要替換為硬體驅動) ---
+
+# 假設已經初始化 GPIO 和伺服馬達 PWM
+# pi = pigpio.pi()
+# if not pi.connected: exit()
+
+def open_lid():
+    """
+    開啟垃圾桶桶蓋。
+    控制伺服馬達轉動到開啟角度 (例如 100 度)。
+    """
+    print(f"--> [執行器動作] 桶蓋開啟中...")
+    # 實際程式碼：
+    # pi.set_servo_pulsewidth(PIN_LID_SERVO, 1500) # 假設 1500us 脈衝為開啟角度
+    time.sleep(0.5) # 模擬馬達動作時間
+
+def close_lid():
+    """
+    關閉垃圾桶桶蓋。
+    控制伺服馬達轉動到關閉角度 (例如 0 度)。
+    """
+    print(f"--> [執行器動作] 桶蓋關閉中...")
+    # 實際程式碼：
+    # pi.set_servo_pulsewidth(PIN_LID_SERVO, 500) # 假設 500us 脈衝為關閉角度
+    time.sleep(0.5) # 模擬馬達動作時間
+
+def set_status_led(state):
+    """
+    控制狀態 LED 和蜂鳴器以反映垃圾桶狀態。
+    :param state: 狀態字串 ('NORMAL', 'WARNING', 'FULL', 'ANOMALY')
+    """
+    # 實際程式碼中，需操作 GPIO.output() 來控制對應的 Pin
+    
+    # 先關閉所有指示燈
+    # GPIO.output(PIN_STATUS_LED_G, GPIO.LOW)
+    # GPIO.output(PIN_STATUS_LED_Y, GPIO.LOW)
+    # GPIO.output(PIN_STATUS_LED_R, GPIO.LOW)
+    # GPIO.output(PIN_BUZZER, GPIO.LOW)
+    
+    if state == 'NORMAL':
+        # GPIO.output(PIN_STATUS_LED_G, GPIO.HIGH)
+        print("--> [狀態指示] 🟢 綠燈亮：系統正常，容量正常。")
+    elif state == 'WARNING':
+        # GPIO.output(PIN_STATUS_LED_Y, GPIO.HIGH)
+        print("--> [狀態指示] 🟡 黃燈閃爍：容量即將滿 (75%~90%)，待排程清運。")
+    elif state == 'FULL':
+        # GPIO.output(PIN_STATUS_LED_R, GPIO.HIGH)
+        # GPIO.output(PIN_BUZZER, GPIO.HIGH) # 觸發蜂鳴器
+        print("--> [狀態指示] 🔴 紅燈閃爍 + 蜂鳴器：容量滿溢 (≥ 90%)，需立即清運！")
+    elif state == 'ANOMALY':
+        # GPIO.output(PIN_STATUS_LED_R, GPIO.HIGH)
+        print("--> [狀態指示] ❌ 雷達異常：紅燈恆亮，門控鎖定。")
+
+# --- 4. 雲端/網路報告函式 (實際需要替換為 MQTT/HTTP 協定) ---
+
+def report_to_cloud(data):
+    """
+    模擬將數據上傳到雲端管理系統 (例如 Firebase, AWS IoT, 或本地伺服器)。
+    :param data: 包含狀態信息的字典
+    """
+    # 實際程式碼：
+    # client.publish("smart_bin/status", json.dumps(data))
+    
+    print("--------------------------------------------------")
+    print(f"⬆️ [雲端報告] 上傳數據至雲端：")
+    for key, value in data.items():
+        print(f"   - {key}: {value}")
+    print("--------------------------------------------------")
+    
+# --- 5. 主控制迴圈 ---
+
+def main_control_loop():
+    """
+    智能垃圾桶的主控制邏輯迴圈。
+    """
+    print("--- 智能垃圾桶系統啟動 ---")
+    
+    # 初始設置
+    last_lid_open_time = 0
+    LID_AUTO_CLOSE_DELAY = 5 # 桶蓋自動關閉延遲 (秒)
+    
+    # 實際程式碼：GPIO.setmode(GPIO.BCM); GPIO.setup(..., GPIO.OUT) ... 初始化伺服
+    
+    try:
+        while True:
+            # 1. 讀取所有感測器數據
+            is_approaching, is_anomaly = read_mmwave_data()
+            capacity_percent = read_capacity_sensor()
+            
+            current_time = time.time()
+            
+            # 2. 優先處理異常狀態 (如果雷達或系統異常，強制關閉桶門)
+            if is_anomaly:
+                set_status_led('ANOMALY')
+                close_lid()
+                report_data = {
+                    "timestamp": current_time,
+                    "bin_id": "SN001",
+                    "capacity": capacity_percent,
+                    "status": "ANOMALY",
+                    "message": "毫米波雷達訊號異常，門控鎖定"
+                }
+                report_to_cloud(report_data)
+                time.sleep(5) # 異常狀態下暫停 5 秒再繼續檢查
+                continue # 跳過後續的正常流程判斷
+
+            # 3. 處理容量狀態 (LED 指示燈)
+            capacity_status = 'NORMAL'
+            if capacity_percent >= 90:
+                capacity_status = 'FULL'
+            elif capacity_percent >= 75:
+                capacity_status = 'WARNING'
+            
+            set_status_led(capacity_status)
+
+            # 4. 處理門控邏輯 (毫米波手勢/靠近偵測)
+            if is_approaching:
+                # 偵測到手勢或靠近，開啟桶蓋並記錄開啟時間
+                open_lid()
+                last_lid_open_time = current_time
+            
+            # 5. 處理自動關閉邏輯 (如果桶蓋打開超過 N 秒)
+            if last_lid_open_time > 0 and (current_time - last_lid_open_time) > LID_AUTO_CLOSE_DELAY:
+                close_lid()
+                last_lid_open_time = 0 # 重置計時器
+
+            # 6. 定期雲端報告 (例如每 30 秒報告一次)
+            if int(current_time) % 30 == 0:
+                 report_data = {
+                    "timestamp": current_time,
+                    "bin_id": "SN001",
+                    "capacity": capacity_percent,
+                    "status": capacity_status,
+                    "message": f"容量更新：{capacity_percent}%"
+                }
+                 report_to_cloud(report_data)
+
+            # 休息一小段時間，降低 CPU 負載並控制感測器讀取頻率
+            time.sleep(1) 
+
+    except KeyboardInterrupt:
+        print("\n--- 系統關閉中 ---")
+        # 實際程式碼：
+        # close_lid() # 確保最後桶蓋關閉
+        # GPIO.cleanup() # 清理 GPIO 資源
+    finally:
+        print("系統結束。")
+        # 實際程式碼：
+        # pi.stop() 
+
+
+# 執行主控制迴圈
+# if __name__ == "__main__":
+#     main_control_loop()
